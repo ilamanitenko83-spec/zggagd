@@ -1,0 +1,24 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: unpack
+        run: |
+          best=$(for z in *.zip; do echo "$(unzip -p "$z" gradle.properties | grep ^version= | tr -d '\r')|$z"; done | sort -V | tail -1 | cut -d'|' -f2)
+          unzip -q "$best" -d mod
+      - name: build
+        run: |
+          cd mod
+          chmod +x gradlew
+          ./gradlew build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: swino-visuals
+          path: mod/build/libs/*.jar
